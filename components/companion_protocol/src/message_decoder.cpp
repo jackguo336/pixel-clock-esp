@@ -14,7 +14,7 @@ namespace {
     case static_cast<uint8_t>(MessageType::SetWifiCredentials):
     case static_cast<uint8_t>(MessageType::Ack):
     case static_cast<uint8_t>(MessageType::DeviceInfo):
-    case static_cast<uint8_t>(MessageType::Error):
+    case static_cast<uint8_t>(MessageType::Rejected):
         return true;
     default:
         return false;
@@ -62,8 +62,8 @@ template <typename Body>
         return decode_message_body<Ack>(bytes, decoded_body);
     case MessageType::DeviceInfo:
         return decode_message_body<DeviceInfo>(bytes, decoded_body);
-    case MessageType::Error:
-        return decode_message_body<Error>(bytes, decoded_body);
+    case MessageType::Rejected:
+        return decode_message_body<Rejected>(bytes, decoded_body);
     }
     return Status::UnknownMessageType;
 }

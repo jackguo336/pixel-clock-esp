@@ -10,7 +10,7 @@ add_executable(companion_protocol
     test_set_wifi_credentials.cpp
     test_ack.cpp
     test_device_info.cpp
-    test_error.cpp
+    test_rejected.cpp
     test_bounded_bytes.cpp
     "${COMPANION_PROTOCOL_ROOT}/src/message_encoder.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/message_decoder.cpp"
@@ -18,7 +18,7 @@ add_executable(companion_protocol
     "${COMPANION_PROTOCOL_ROOT}/src/set_wifi_credentials.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/ack.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/device_info.cpp"
-    "${COMPANION_PROTOCOL_ROOT}/src/error.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/rejected.cpp"
 )
 
 target_include_directories(companion_protocol

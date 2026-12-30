@@ -9,11 +9,11 @@
 
 namespace companion_protocol {
 
-inline constexpr std::size_t kErrorBodyBytes = 1;
+inline constexpr std::size_t kRejectedBodyBytes = 1;
 
 // Keep PROTOCOL.md in sync with this message.
-struct Error {
-    static constexpr MessageType kMessageType = MessageType::Error;
+struct Rejected {
+    static constexpr MessageType kMessageType = MessageType::Rejected;
 
     Status code{};
 

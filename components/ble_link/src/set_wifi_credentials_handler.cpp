@@ -6,7 +6,7 @@
 #include <variant>
 
 #include "companion_protocol/ack.hpp"
-#include "companion_protocol/error.hpp"
+#include "companion_protocol/rejected.hpp"
 #include "companion_protocol/set_wifi_credentials.hpp"
 #include "esp_err.h"
 #include "esp_log.h"
@@ -80,7 +80,7 @@ bool SetWifiCredentialsHandler::try_handle(const companion_protocol::Message& re
     if (!passphrase_allowed(passphrase)) {
         reply_sender_.send_reply(request.header.request_id,
                                  companion_protocol::MessageBody{
-                                     companion_protocol::Error{.code = companion_protocol::Status::InvalidField}});
+                                     companion_protocol::Rejected{.code = companion_protocol::Status::InvalidField}});
         return true;
     }
 

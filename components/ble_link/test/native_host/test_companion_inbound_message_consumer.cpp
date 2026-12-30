@@ -39,18 +39,18 @@ struct Session {
     ble_link::CompanionInboundMessageConsumer consumer{pool, handlers, reply_sender};
 };
 
-void expect_error(const FakeMessageTransport& transport, companion_protocol::Status code, uint16_t request_id)
+void expect_rejected(const FakeMessageTransport& transport, companion_protocol::Status code, uint16_t request_id)
 {
     ASSERT_EQ(transport.send_count, 1);
     companion_protocol::Message reply{};
     ASSERT_EQ(companion_protocol::decode_message(transport.sent, reply), companion_protocol::Status::Ok);
     EXPECT_EQ(reply.header.version, companion_protocol::kProtocolVersion);
     EXPECT_EQ(reply.header.flags, companion_protocol::kFlagsNone);
-    EXPECT_EQ(reply.header.message_type, companion_protocol::MessageType::Error);
+    EXPECT_EQ(reply.header.message_type, companion_protocol::MessageType::Rejected);
     EXPECT_EQ(reply.header.request_id, request_id);
-    const auto* error = std::get_if<companion_protocol::Error>(&reply.body);
-    ASSERT_NE(error, nullptr);
-    EXPECT_EQ(error->code, code);
+    const auto* rejected = std::get_if<companion_protocol::Rejected>(&reply.body);
+    ASSERT_NE(rejected, nullptr);
+    EXPECT_EQ(rejected->code, code);
 }
 
 std::vector<uint8_t> header_with_request_id(uint8_t version, uint8_t message_type, uint8_t flags, uint16_t request_id,
@@ -127,7 +127,7 @@ TEST(CompanionInboundMessageConsumer, ConsumeRoutesAValidGetDeviceInfo)
     EXPECT_EQ(session.transport.send_count, 0);
 }
 
-TEST(CompanionInboundMessageConsumer, FailedDecodeSendsErrorWithoutCallingAHandler)
+TEST(CompanionInboundMessageConsumer, FailedDecodeSendsRejectedWithoutCallingAHandler)
 {
     const std::vector<uint8_t> too_short{0x01, 0x34, 0x12};
     std::vector<uint8_t> too_long = header_with_request_id(companion_protocol::kProtocolVersion,
@@ -181,7 +181,7 @@ TEST(CompanionInboundMessageConsumer, FailedDecodeSendsErrorWithoutCallingAHandl
         Session session;
         session.consumer.consume(failure.bytes);
         EXPECT_EQ(session.handler.try_handle_count, 0);
-        expect_error(session.transport, failure.status, failure.request_id);
+        expect_rejected(session.transport, failure.status, failure.request_id);
     }
 }
 

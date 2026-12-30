@@ -75,6 +75,6 @@ TEST(GetDeviceInfoHandler, IgnoresOtherBodies)
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::SetWifiCredentials{}, 0x0001)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Ack{}, 0x0001)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::DeviceInfo{}, 0x0001)));
-    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Error{}, 0x0001)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Rejected{}, 0x0001)));
     EXPECT_EQ(transport.send_count, 0);
 }

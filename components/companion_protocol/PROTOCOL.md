@@ -84,7 +84,7 @@ The codec checks only those lengths. It does not check whether a passphrase is v
 - 8 to 63 printable ASCII characters
 - 64 hexadecimal digits
 
-A passphrase outside those rules is answered with `Error` / `InvalidField`. That check is made by the session handler, not by this codec.
+A passphrase outside those rules is answered with `Rejected` / `InvalidField`. That check is made by the session handler, not by this codec.
 
 ### Ack (`0x80`)
 
@@ -108,7 +108,7 @@ Response to `GetDeviceInfo`. The body is:
 
 The 32-byte cap matches `esp_app_desc_t::version`. The body length is exactly `2 + firmware_version_length`.
 
-### Error (`0xFF`)
+### Rejected (`0xFF`)
 
 Response when the device rejects a request before the handler runs, and when a handler rejects a field. The body is:
 
@@ -120,7 +120,7 @@ Response when the device rejects a request before the handler runs, and when a h
 
 ## Status codes
 
-One table covers decoder results, `Ack.status`, and `Error.code`.
+One table covers decoder results, `Ack.status`, and `Rejected.code`.
 
 | Code | Name | Meaning |
 | --- | --- | --- |
@@ -135,15 +135,15 @@ One table covers decoder results, `Ack.status`, and `Error.code`.
 | `0x08` | `InvalidField` | A field is outside its range, or a passphrase fails the WPA rule above |
 | `0x20` | `StorageFailed` | The handler could not persist the request. Carried on `Ack` |
 
-Layout and validation failures use `Error`. A `SetWifiCredentials` request that was understood uses `Ack`, including `StorageFailed`.
+Layout and validation failures use `Rejected`. A `SetWifiCredentials` request that was understood uses `Ack`, including `StorageFailed`.
 
 ## Version handling
 
 The device speaks protocol version `1` and writes that value in every header it sends. `DeviceInfo.protocol_version` is the same number.
 
-If a request's `version` is not `1`, the device replies with `Error` / `UnsupportedVersion`. That reply's header `version` is the version the device speaks (`1`), not the version from the request. The companion uses that byte to see which protocol the device implements.
+If a request's `version` is not `1`, the device replies with `Rejected` / `UnsupportedVersion`. That reply's header `version` is the version the device speaks (`1`), not the version from the request. The companion uses that byte to see which protocol the device implements.
 
-`flags` must be `0`. A non-zero flags byte is `Error` / `UnsupportedFlags`. No flag bits are assigned in version 1.
+`flags` must be `0`. A non-zero flags byte is `Rejected` / `UnsupportedFlags`. No flag bits are assigned in version 1.
 
 ## Examples
 
@@ -213,7 +213,7 @@ Bytes are hexadecimal. Multi-byte fields are little-endian.
 | `05` | firmware_version_length 5 |
 | `31 2E 30 2E 30` | firmware_version `1.0.0` |
 
-### Error `InvalidField`, `request_id` `0`
+### Rejected `InvalidField`, `request_id` `0`
 
 ```text
 01 FF 00 00 00 01 00 08
@@ -222,7 +222,7 @@ Bytes are hexadecimal. Multi-byte fields are little-endian.
 | Bytes | Field |
 | --- | --- |
 | `01` | version 1 (the version the device speaks) |
-| `FF` | Error |
+| `FF` | Rejected |
 | `00` | flags |
 | `00 00` | request_id `0` (the request id was not available) |
 | `01 00` | body_length 1 |

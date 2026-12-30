@@ -25,7 +25,7 @@ const std::vector<uint8_t> kAckOkExample{0x01, 0x80, 0x00, 0x34, 0x12, 0x01, 0x0
 
 const std::vector<uint8_t> kAckStorageFailed{0x01, 0x80, 0x00, 0x34, 0x12, 0x01, 0x00, 0x20};
 
-const std::vector<uint8_t> kErrorInvalidField{0x01, 0xFF, 0x00, 0x34, 0x12, 0x01, 0x00, 0x08};
+const std::vector<uint8_t> kRejectedInvalidField{0x01, 0xFF, 0x00, 0x34, 0x12, 0x01, 0x00, 0x08};
 
 template <typename Body>
 companion_protocol::Message request_with(Body body, uint16_t request_id)
@@ -141,7 +141,7 @@ TEST(SetWifiCredentialsHandler, RejectsPassphrasesOutsideWpaRules)
         EXPECT_TRUE(handler.try_handle(passphrase_request(passphrase)));
         expect_store_unused(store);
         EXPECT_EQ(transport.send_count, 1);
-        EXPECT_EQ(transport.sent, kErrorInvalidField);
+        EXPECT_EQ(transport.sent, kRejectedInvalidField);
     }
 }
 
@@ -188,7 +188,7 @@ TEST(SetWifiCredentialsHandler, IgnoresOtherBodies)
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::GetDeviceInfo{}, kExampleRequestId)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Ack{}, kExampleRequestId)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::DeviceInfo{}, kExampleRequestId)));
-    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Error{}, kExampleRequestId)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Rejected{}, kExampleRequestId)));
     expect_store_unused(store);
     EXPECT_EQ(transport.send_count, 0);
 }
