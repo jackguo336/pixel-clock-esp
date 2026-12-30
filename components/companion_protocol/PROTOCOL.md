@@ -86,6 +86,98 @@ The codec checks only those lengths. It does not check whether a passphrase is v
 
 A passphrase outside those rules is answered with `Rejected` / `InvalidField`. That check is made by the session handler, not by this codec.
 
+### SetTime (`0x03`)
+
+Request. The companion manages the time zone. It sends UTC date and time, a UTC offset, a DST offset, and the fields that say when DST applies. The clock does not look up an IANA name.
+
+The body is always 20 bytes:
+
+| Offset in body | Type | Field | Unit / rule |
+| --- | --- | --- | --- |
+| 0 | `u8` | `time_source` | `0` set manually, `1` sync over Bluetooth, `2` sync over Wi-Fi |
+| 1 | `u16` | `year` | UTC year, `1970`..`65535` |
+| 3 | `u8` | `month` | UTC month, `1`..`12` |
+| 4 | `u8` | `day` | UTC day, `1`.. days in that month, including leap years |
+| 5 | `u8` | `hour` | UTC hour, `0`..`23` |
+| 6 | `u8` | `minute` | UTC minute, `0`..`59` |
+| 7 | `u8` | `second` | UTC second, `0`..`59` |
+| 8 | `i16` | `utc_offset_minutes` | minutes east of UTC, `-720`..`840` |
+| 10 | `i16` | `dst_offset_minutes` | extra minutes while DST applies, `-120`..`120` |
+| 12 | `u8` | `dst_start_month` | `1`..`12` when DST is used |
+| 13 | `u8` | `dst_start_week` | `1`..`5` (`5` = last such weekday) |
+| 14 | `u8` | `dst_start_weekday` | `0`..`6`, Sunday = `0` |
+| 15 | `u8` | `dst_start_hour` | local standard hour, `0`..`23` |
+| 16 | `u8` | `dst_end_month` | `1`..`12` when DST is used |
+| 17 | `u8` | `dst_end_week` | `1`..`5` (`5` = last such weekday) |
+| 18 | `u8` | `dst_end_weekday` | `0`..`6`, Sunday = `0` |
+| 19 | `u8` | `dst_end_hour` | local DST hour, `0`..`23` |
+
+Body length is exactly 20. Any other length is `MalformedBody`.
+
+| `time_source` | Name | UTC date and time, offsets, DST fields |
+| --- | --- | --- |
+| `0x00` | `SetManually` | time to set |
+| `0x01` | `SyncOverBluetooth` | time to set |
+| `0x02` | `SyncOverWifi` | UTC date and time may be placeholders; offsets and DST fields are real |
+
+The body always carries every field so every `SetTime` has one layout. For `SyncOverWifi`, Wi-Fi sync only retrieves the time in UTC and does not include the time zone. The UTC date and time may be placeholders. `utc_offset_minutes`, `dst_offset_minutes`, and the DST window fields are real. The codec still range-checks every field.
+
+Hour is 24-hour UTC. The panel’s 12-hour or 24-hour face is a display choice.
+
+Year is a `u16` with no 2099 cap. The minimum year is `1970`. A year before `1970`, including `0`, is `InvalidField`. Month and day are a real calendar date, including leap years. `2024-02-29` is valid. `2025-02-29` and `2026-04-31` are `InvalidField`.
+
+`utc_offset_minutes` is ISO-style: east of UTC is positive. Toronto standard time is `-300`. POSIX TZ uses the opposite sign.
+
+Local standard time = UTC + `utc_offset_minutes`. Local DST time = UTC + `utc_offset_minutes` + `dst_offset_minutes`.
+
+When DST is not used:
+
+```text
+dst_offset_minutes = 0
+dst_start_month, week, weekday, hour = 0
+dst_end_month, week, weekday, hour = 0
+```
+
+| Case | Result |
+| --- | --- |
+| `dst_offset_minutes` is `0` and every DST window field is `0` | DST unused, accepted |
+| `dst_offset_minutes` is `0` and any DST window field is not `0` | `InvalidField` |
+| `dst_offset_minutes` is not `0` and a window field is out of range | `InvalidField` |
+| `dst_offset_minutes` is not `0` and start equals end | `InvalidField` |
+
+When DST is used, start and end are the yearly rule: month, week of that weekday, weekday, and hour. Week `5` means the last such weekday in the month.
+
+Reply: `Ack`.
+
+`Ack` / `Ok` means Bluetooth accepted the decoded request. It does not mean the panel is showing the time.
+
+### DisplayPairCode (`0x04`)
+
+Request. Four digits. The rest of the firmware later shows them as `PAIR` plus those digits.
+
+| Offset in body | Type | Field | Rule |
+| --- | --- | --- | --- |
+| 0 | `u8` | `digit_0` | ASCII `'0'`..`'9'` (`0x30`..`0x39`) |
+| 1 | `u8` | `digit_1` | ASCII `'0'`..`'9'` |
+| 2 | `u8` | `digit_2` | ASCII `'0'`..`'9'` |
+| 3 | `u8` | `digit_3` | ASCII `'0'`..`'9'` |
+
+Body length is exactly 4. Leading zeros are kept: `0042` is four bytes `30 30 34 32`.
+
+ASCII digits match the text the panel will show. A packed integer would drop leading zeros.
+
+Reply: `Ack`.
+
+`Ack` / `Ok` means Bluetooth accepted the decoded request. It does not mean the panel is showing `PAIR####`.
+
+### HidePairCode (`0x05`)
+
+Request. Stop showing the pair code. The body is empty. A non-empty body is `MalformedBody`.
+
+Reply: `Ack`.
+
+`Ack` / `Ok` means Bluetooth accepted the decoded request. It does not mean the panel has hidden a pair code.
+
 ### Ack (`0x80`)
 
 Response. The body is one byte:
@@ -135,7 +227,7 @@ One table covers decoder results, `Ack.status`, and `Rejected.code`.
 | `0x08` | `InvalidField` | A field is outside its range, or a passphrase fails the WPA rule above |
 | `0x20` | `StorageFailed` | The handler could not persist the request. Carried on `Ack` |
 
-Layout and validation failures use `Rejected`. A `SetWifiCredentials` request that was understood uses `Ack`, including `StorageFailed`.
+Layout and validation failures use `Rejected`. A request that was understood uses `Ack`. For `SetWifiCredentials`, that includes `StorageFailed`. For `SetTime`, `DisplayPairCode`, and `HidePairCode`, `Ack` / `Ok` means Bluetooth accepted the decoded request.
 
 ## Version handling
 
@@ -180,6 +272,91 @@ Bytes are hexadecimal. Multi-byte fields are little-endian.
 | `68 6F 6D 65` | ssid `home` |
 | `08` | passphrase_length 8 |
 | `70 61 73 73 77 6F 72 64` | passphrase `password` |
+
+### SetTime set manually, `request_id` `0x1234`, UTC 2026-12-30 18:45:07, Toronto rules
+
+Local standard time is UTC−5. DST adds 60 minutes. DST starts the second Sunday in March at 02:00 standard time and ends the first Sunday in November at 02:00 DST.
+
+```text
+01 03 00 34 12 14 00 00 EA 07 0C 1E 12 2D 07 D4 FE 3C 00 03 02 00 02 0B 01 00 02
+```
+
+| Bytes | Field |
+| --- | --- |
+| `01` | version 1 |
+| `03` | SetTime |
+| `00` | flags |
+| `34 12` | request_id `0x1234` |
+| `14 00` | body_length 20 |
+| `00` | SetManually |
+| `EA 07` | year 2026 |
+| `0C` | month 12 |
+| `1E` | day 30 |
+| `12` | hour 18 UTC |
+| `2D` | minute 45 |
+| `07` | second 7 |
+| `D4 FE` | utc_offset_minutes −300 |
+| `3C 00` | dst_offset_minutes 60 |
+| `03 02 00 02` | DST start: March, week 2, Sunday, hour 2 |
+| `0B 01 00 02` | DST end: November, week 1, Sunday, hour 2 |
+
+### SetTime sync over Bluetooth, same UTC time and rules
+
+```text
+01 03 00 34 12 14 00 01 EA 07 0C 1E 12 2D 07 D4 FE 3C 00 03 02 00 02 0B 01 00 02
+```
+
+`time_source` is `01`. UTC date, time, offsets, and DST fields stay the same.
+
+### SetTime sync over Wi-Fi, `request_id` `0x1234`, Toronto rules
+
+UTC date and time are placeholders. Offset and DST fields are the same Toronto rules as the set-manually example.
+
+```text
+01 03 00 34 12 14 00 02 EA 07 0C 1E 00 00 00 D4 FE 3C 00 03 02 00 02 0B 01 00 02
+```
+
+| Bytes | Field |
+| --- | --- |
+| `14 00` | body_length 20 |
+| `02` | SyncOverWifi |
+| `EA 07 0C 1E` | UTC 2026-12-30 placeholder |
+| `00 00 00` | 00:00:00 UTC placeholder |
+| `D4 FE` | utc_offset_minutes −300 |
+| `3C 00` | dst_offset_minutes 60 |
+| `03 02 00 02` | DST start: March, week 2, Sunday, hour 2 |
+| `0B 01 00 02` | DST end: November, week 1, Sunday, hour 2 |
+
+The codec accepts any in-range placeholder UTC date and time on this source. Offsets and DST fields must still pass the same range checks as the other sources.
+
+### DisplayPairCode, pair code `0427`, `request_id` `0x1234`
+
+```text
+01 04 00 34 12 04 00 30 34 32 37
+```
+
+| Bytes | Field |
+| --- | --- |
+| `01` | version 1 |
+| `04` | DisplayPairCode |
+| `00` | flags |
+| `34 12` | request_id `0x1234` |
+| `04 00` | body_length 4 |
+| `30 34 32 37` | digits `0427` |
+
+### HidePairCode, `request_id` `0x1234`
+
+```text
+01 05 00 34 12 00 00
+```
+
+| Bytes | Field |
+| --- | --- |
+| `01` | version 1 |
+| `05` | HidePairCode |
+| `00` | flags |
+| `34 12` | request_id `0x1234` |
+| `00 00` | body_length 0 |
 
 ### Ack `Ok`, `request_id` `0x1234`
 

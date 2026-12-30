@@ -12,6 +12,9 @@ namespace {
     switch (static_cast<uint8_t>(type)) {
     case static_cast<uint8_t>(MessageType::GetDeviceInfo):
     case static_cast<uint8_t>(MessageType::SetWifiCredentials):
+    case static_cast<uint8_t>(MessageType::SetTime):
+    case static_cast<uint8_t>(MessageType::DisplayPairCode):
+    case static_cast<uint8_t>(MessageType::HidePairCode):
     case static_cast<uint8_t>(MessageType::Ack):
     case static_cast<uint8_t>(MessageType::DeviceInfo):
     case static_cast<uint8_t>(MessageType::Rejected):
@@ -58,6 +61,12 @@ template <typename Body>
         return decode_message_body<GetDeviceInfo>(bytes, decoded_body);
     case MessageType::SetWifiCredentials:
         return decode_message_body<SetWifiCredentials>(bytes, decoded_body);
+    case MessageType::SetTime:
+        return decode_message_body<SetTime>(bytes, decoded_body);
+    case MessageType::DisplayPairCode:
+        return decode_message_body<DisplayPairCode>(bytes, decoded_body);
+    case MessageType::HidePairCode:
+        return decode_message_body<HidePairCode>(bytes, decoded_body);
     case MessageType::Ack:
         return decode_message_body<Ack>(bytes, decoded_body);
     case MessageType::DeviceInfo:

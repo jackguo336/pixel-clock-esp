@@ -305,6 +305,51 @@ TEST(CompanionInboundMessageConsumer, TickDoesNotCallTheHandler)
     EXPECT_EQ(session.transport.send_count, 0);
 }
 
+TEST(CompanionInboundMessageConsumer, ConnectedSetTimeReachesAHandler)
+{
+    Session session;
+    session.consumer.on_event(ble_link::companion_connected_event());
+
+    const std::vector<uint8_t> set_time{
+        0x01, 0x03, 0x00, 0x34, 0x12, 0x14, 0x00, 0x00, 0xEA, 0x07, 0x0C, 0x1E, 0x12, 0x2D,
+        0x07, 0xD4, 0xFE, 0x3C, 0x00, 0x03, 0x02, 0x00, 0x02, 0x0B, 0x01, 0x00, 0x02,
+    };
+    const std::optional<uint8_t> slot_index = session.pool.try_insert(set_time);
+    ASSERT_TRUE(slot_index.has_value());
+    session.consumer.on_event(
+        ble_link::companion_message_received_event(build_message_ref_for_event(slot_index, set_time.size())));
+
+    EXPECT_EQ(session.handler.try_handle_count, 1);
+    EXPECT_EQ(session.handler.last_request.header.request_id, kExampleRequestId);
+    EXPECT_EQ(session.handler.last_request.header.message_type, companion_protocol::MessageType::SetTime);
+    EXPECT_TRUE(std::holds_alternative<companion_protocol::SetTime>(session.handler.last_request.body));
+    EXPECT_EQ(session.transport.send_count, 0);
+}
+
+TEST(CompanionInboundMessageConsumer, BadSetTimeSourceRejectsWithoutCallingAHandler)
+{
+    Session session;
+    const std::vector<uint8_t> bad_source{
+        0x01, 0x03, 0x00, 0x34, 0x12, 0x14, 0x00, 0x03, 0xEA, 0x07, 0x0C, 0x1E, 0x12, 0x2D,
+        0x07, 0xD4, 0xFE, 0x3C, 0x00, 0x03, 0x02, 0x00, 0x02, 0x0B, 0x01, 0x00, 0x02,
+    };
+    session.consumer.consume(bad_source);
+    EXPECT_EQ(session.handler.try_handle_count, 0);
+    expect_rejected(session.transport, companion_protocol::Status::InvalidField, kExampleRequestId);
+}
+
+TEST(CompanionInboundMessageConsumer, UnusedDstWithNonZeroStartMonthRejects)
+{
+    Session session;
+    const std::vector<uint8_t> unused_dst_with_start_month{
+        0x01, 0x03, 0x00, 0x34, 0x12, 0x14, 0x00, 0x00, 0xEA, 0x07, 0x0C, 0x1E, 0x12, 0x2D,
+        0x07, 0xD4, 0xFE, 0x00, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    };
+    session.consumer.consume(unused_dst_with_start_month);
+    EXPECT_EQ(session.handler.try_handle_count, 0);
+    expect_rejected(session.transport, companion_protocol::Status::InvalidField, kExampleRequestId);
+}
+
 TEST(CompanionInboundMessageConsumer, ConnectedSetWifiCredentialsSavesAndAcks)
 {
     FakeMessageTransport transport;

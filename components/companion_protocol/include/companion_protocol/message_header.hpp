@@ -19,6 +19,9 @@ inline constexpr std::size_t kBodyLengthOffset = 5;
 enum class MessageType : uint8_t {
     GetDeviceInfo = 0x01,
     SetWifiCredentials = 0x02,
+    SetTime = 0x03,
+    DisplayPairCode = 0x04,
+    HidePairCode = 0x05,
     Ack = 0x80,
     DeviceInfo = 0x81,
     Rejected = 0xFF,

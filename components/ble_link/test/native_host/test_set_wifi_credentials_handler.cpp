@@ -186,6 +186,9 @@ TEST(SetWifiCredentialsHandler, IgnoresOtherBodies)
     ble_link::SetWifiCredentialsHandler handler(reply_sender, store);
 
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::GetDeviceInfo{}, kExampleRequestId)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::SetTime{}, kExampleRequestId)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::DisplayPairCode{}, kExampleRequestId)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::HidePairCode{}, kExampleRequestId)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Ack{}, kExampleRequestId)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::DeviceInfo{}, kExampleRequestId)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Rejected{}, kExampleRequestId)));

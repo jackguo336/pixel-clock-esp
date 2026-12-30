@@ -15,10 +15,13 @@ namespace {
 
 using companion_protocol::Ack;
 using companion_protocol::DeviceInfo;
+using companion_protocol::DisplayPairCode;
 using companion_protocol::GetDeviceInfo;
+using companion_protocol::HidePairCode;
 using companion_protocol::Message;
 using companion_protocol::MessageType;
 using companion_protocol::Rejected;
+using companion_protocol::SetTime;
 using companion_protocol::SetWifiCredentials;
 using companion_protocol::Status;
 using companion_protocol::encode_message;
@@ -74,6 +77,22 @@ TEST(MessageEncoder, UsesBodyMessageType)
     EXPECT_EQ(buffer[kBodyLengthOffset], 1);
     EXPECT_EQ(buffer[kBodyLengthOffset + 1], 0);
     EXPECT_EQ(buffer[length], kUnwrittenByte);
+
+    SetTime set_time{};
+    set_time.year = 2026;
+    set_time.month = 12;
+    set_time.day = 30;
+    const Message set_time_message{
+        .header = {
+            .message_type = MessageType::Rejected,
+            .request_id = kExampleRequestId,
+        },
+        .body = set_time,
+    };
+    std::array<uint8_t, kMaxMessageBytes> set_time_buffer{};
+    const std::size_t set_time_length = encode_message(set_time_message, set_time_buffer);
+    ASSERT_EQ(set_time_length, kHeaderBytes + companion_protocol::kSetTimeBodyBytes);
+    EXPECT_EQ(set_time_buffer[kMessageTypeOffset], static_cast<uint8_t>(MessageType::SetTime));
 }
 
 TEST(MessageEncoder, RejectsShortBuffer)
@@ -98,4 +117,19 @@ TEST(MessageEncoder, RejectsShortBuffer)
     const Rejected rejected{.code = Status::InvalidField};
     expect_one_byte_short_writes_nothing(
         [&](std::span<uint8_t> out) { return encode_message(make_message(0, rejected), out); });
+
+    SetTime set_time{};
+    set_time.year = 2026;
+    set_time.month = 12;
+    set_time.day = 30;
+    expect_one_byte_short_writes_nothing(
+        [&](std::span<uint8_t> out) { return encode_message(make_message(kExampleRequestId, set_time), out); });
+
+    DisplayPairCode pair_code{};
+    pair_code.digits = {'0', '4', '2', '7'};
+    expect_one_byte_short_writes_nothing(
+        [&](std::span<uint8_t> out) { return encode_message(make_message(kExampleRequestId, pair_code), out); });
+
+    expect_one_byte_short_writes_nothing(
+        [](std::span<uint8_t> out) { return encode_message(make_message(kExampleRequestId, HidePairCode{}), out); });
 }
