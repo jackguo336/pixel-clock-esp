@@ -32,7 +32,7 @@ add_executable(ble_link
     "${COMPANION_PROTOCOL_ROOT}/src/set_wifi_credentials.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/ack.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/device_info.cpp"
-    "${COMPANION_PROTOCOL_ROOT}/src/error.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/rejected.cpp"
 )
 
 target_include_directories(ble_link

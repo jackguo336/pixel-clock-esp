@@ -3,16 +3,16 @@
 #include <array>
 #include <cstring>
 
-#include "companion_protocol/error.hpp"
 #include "companion_protocol/message_decoder.hpp"
+#include "companion_protocol/rejected.hpp"
 #include "platform/log.hpp"
 
 namespace ble_link {
 namespace {
 
-// The error reply includes the request id when the request can be partly decoded, and uses request id 0 otherwise.
-void send_decode_error(CompanionMessageReplySender& reply_sender, std::span<const uint8_t> message,
-                       companion_protocol::Status status, const companion_protocol::Message& decoded)
+// The Rejected reply includes the request id when the request can be partly decoded, and uses request id 0 otherwise.
+void send_decode_rejected(CompanionMessageReplySender& reply_sender, std::span<const uint8_t> message,
+                          companion_protocol::Status status, const companion_protocol::Message& decoded)
 {
     uint16_t request_id = 0;
     if (status == companion_protocol::Status::MessageTooLong) {
@@ -24,7 +24,7 @@ void send_decode_error(CompanionMessageReplySender& reply_sender, std::span<cons
         request_id = decoded.header.request_id;
     }
 
-    reply_sender.send_reply(request_id, companion_protocol::MessageBody{companion_protocol::Error{.code = status}});
+    reply_sender.send_reply(request_id, companion_protocol::MessageBody{companion_protocol::Rejected{.code = status}});
 }
 
 }  // namespace
@@ -86,7 +86,7 @@ void CompanionInboundMessageConsumer::consume(std::span<const uint8_t> message)
     const companion_protocol::Status status = companion_protocol::decode_message(message, decoded);
     if (status != companion_protocol::Status::Ok) {
         PLATFORM_LOGE(this, "decode failed status=%u", static_cast<unsigned>(status));
-        send_decode_error(reply_sender_, message, status, decoded);
+        send_decode_rejected(reply_sender_, message, status, decoded);
         return;
     }
 

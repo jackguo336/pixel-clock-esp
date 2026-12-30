@@ -21,10 +21,10 @@ enum class MessageType : uint8_t {
     SetWifiCredentials = 0x02,
     Ack = 0x80,
     DeviceInfo = 0x81,
-    Error = 0xFF,
+    Rejected = 0xFF,
 };
 
-// Shared by decoder results, Ack.status, and Error.code.
+// Shared by decoder results, Ack.status, and Rejected.code.
 enum class Status : uint8_t {
     Ok = 0x00,
     MessageTooShort = 0x01,

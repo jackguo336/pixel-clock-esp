@@ -15,10 +15,10 @@ namespace {
 
 using companion_protocol::Ack;
 using companion_protocol::DeviceInfo;
-using companion_protocol::Error;
 using companion_protocol::GetDeviceInfo;
 using companion_protocol::Message;
 using companion_protocol::MessageType;
+using companion_protocol::Rejected;
 using companion_protocol::SetWifiCredentials;
 using companion_protocol::Status;
 using companion_protocol::encode_message;
@@ -61,7 +61,7 @@ TEST(MessageEncoder, UsesBodyMessageType)
 {
     const Message message{
         .header = {
-            .message_type = MessageType::Error,
+            .message_type = MessageType::Rejected,
             .request_id = kExampleRequestId,
         },
         .body = Ack{.status = Status::Ok},
@@ -95,7 +95,7 @@ TEST(MessageEncoder, RejectsShortBuffer)
     expect_one_byte_short_writes_nothing(
         [](std::span<uint8_t> out) { return encode_message(make_message(kExampleRequestId, Ack{}), out); });
 
-    const Error error{.code = Status::InvalidField};
+    const Rejected rejected{.code = Status::InvalidField};
     expect_one_byte_short_writes_nothing(
-        [&](std::span<uint8_t> out) { return encode_message(make_message(0, error), out); });
+        [&](std::span<uint8_t> out) { return encode_message(make_message(0, rejected), out); });
 }
