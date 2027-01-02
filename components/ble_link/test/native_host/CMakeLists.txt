@@ -15,6 +15,9 @@ add_executable(ble_link
     test_companion_inbound_message_consumer.cpp
     test_get_device_info_handler.cpp
     test_set_wifi_credentials_handler.cpp
+    test_set_time_handler.cpp
+    test_display_pair_code_handler.cpp
+    test_hide_pair_code_handler.cpp
     test_legacy_advertising.cpp
     test_uuid_text_converter.cpp
     stubs/esp_err.cpp
@@ -25,11 +28,17 @@ add_executable(ble_link
     "${BLE_LINK_ROOT}/src/companion_message_reply_sender.cpp"
     "${BLE_LINK_ROOT}/src/get_device_info_handler.cpp"
     "${BLE_LINK_ROOT}/src/set_wifi_credentials_handler.cpp"
+    "${BLE_LINK_ROOT}/src/set_time_handler.cpp"
+    "${BLE_LINK_ROOT}/src/display_pair_code_handler.cpp"
+    "${BLE_LINK_ROOT}/src/hide_pair_code_handler.cpp"
     "${BLE_LINK_ROOT}/src/legacy_advertising_packets_builder.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/message_encoder.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/message_decoder.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/get_device_info.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/set_wifi_credentials.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/set_time.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/display_pair_code.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/hide_pair_code.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/ack.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/device_info.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/rejected.cpp"

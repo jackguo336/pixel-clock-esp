@@ -4,9 +4,11 @@ ESP32-C6 firmware for a pixel clock. Boot mounts an asset partition and
 presents a test bitmap on the LED matrix. The platform runtime is a single
 control task, a bounded event/command mailbox, and a timer scheduler. The
 pixel clock advertises over Bluetooth LE as `Pixel Clock`, accepts one
-companion connection, and pairs it. It accepts companion messages and saves
-Wi-Fi credentials. NVS is initialized at boot. Bond keys stay in RAM until
-power-off. Wi-Fi connect, weather, and OTA are still absent.
+companion connection, and pairs it. It accepts companion messages, saves
+Wi-Fi credentials, and accepts set-time, display-pair-code, and hide-pair-code
+requests. The panel still shows the test bitmap. NVS is initialized at boot.
+Bond keys stay in RAM until power-off. Wi-Fi connect, weather, and OTA are
+still absent.
 
 Target: `esp32c6`. Language: C++. Build: ESP-IDF with `MINIMAL_BUILD`.
 
@@ -55,7 +57,8 @@ on its own host task: it advertises, accepts one phone, starts Just Works
 pairing, and posts `CompanionConnected` and `CompanionDisconnected` to the
 runtime mailbox. An inbound write is joined into one message and handled on
 the control task. A Wi-Fi credential message is saved in NVS, and the reply is
-notified in pieces. Advertising restarts after a disconnect. The test bitmap
+notified in pieces. Set-time, display-pair-code, and hide-pair-code requests
+are acknowledged. Advertising restarts after a disconnect. The test bitmap
 keeps rendering. Bond keys stay in RAM until power-off. NVS is initialized
 before the radio starts.
 

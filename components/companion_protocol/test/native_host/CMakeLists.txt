@@ -8,6 +8,9 @@ add_executable(companion_protocol
     test_message_decoder.cpp
     test_get_device_info.cpp
     test_set_wifi_credentials.cpp
+    test_set_time.cpp
+    test_display_pair_code.cpp
+    test_hide_pair_code.cpp
     test_ack.cpp
     test_device_info.cpp
     test_rejected.cpp
@@ -16,6 +19,9 @@ add_executable(companion_protocol
     "${COMPANION_PROTOCOL_ROOT}/src/message_decoder.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/get_device_info.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/set_wifi_credentials.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/set_time.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/display_pair_code.cpp"
+    "${COMPANION_PROTOCOL_ROOT}/src/hide_pair_code.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/ack.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/device_info.cpp"
     "${COMPANION_PROTOCOL_ROOT}/src/rejected.cpp"

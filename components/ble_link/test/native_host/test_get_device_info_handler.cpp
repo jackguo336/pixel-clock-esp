@@ -73,6 +73,9 @@ TEST(GetDeviceInfoHandler, IgnoresOtherBodies)
     ble_link::GetDeviceInfoHandler handler(reply_sender, kFirmwareVersion);
 
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::SetWifiCredentials{}, 0x0001)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::SetTime{}, 0x0001)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::DisplayPairCode{}, 0x0001)));
+    EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::HidePairCode{}, 0x0001)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Ack{}, 0x0001)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::DeviceInfo{}, 0x0001)));
     EXPECT_FALSE(handler.try_handle(request_with(companion_protocol::Rejected{}, 0x0001)));
