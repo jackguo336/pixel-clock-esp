@@ -188,31 +188,6 @@ TEST(MessageDecoder, UnsupportedVersionAndFlags)
     expect_monostate(flags_message);
 }
 
-TEST(MessageDecoder, NewRequestTypesAreKnown)
-{
-    const auto set_time = std::to_array<uint8_t>({
-        0x01, 0x03, 0x00, 0x34, 0x12, 0x14, 0x00, 0x00, 0xEA, 0x07, 0x0C, 0x1E, 0x12, 0x2D,
-        0x07, 0xD4, 0xFE, 0x3C, 0x00, 0x03, 0x02, 0x00, 0x02, 0x0B, 0x01, 0x00, 0x02,
-    });
-    Message set_time_message{};
-    ASSERT_EQ(decode_message(set_time, set_time_message), Status::Ok);
-    EXPECT_EQ(set_time_message.header.message_type, MessageType::SetTime);
-
-    const auto display_pair_code = std::to_array<uint8_t>({
-        0x01, 0x04, 0x00, 0x34, 0x12, 0x04, 0x00, 0x30, 0x34, 0x32, 0x37,
-    });
-    Message display_message{};
-    ASSERT_EQ(decode_message(display_pair_code, display_message), Status::Ok);
-    EXPECT_EQ(display_message.header.message_type, MessageType::DisplayPairCode);
-
-    const auto hide_pair_code = std::to_array<uint8_t>({
-        0x01, 0x05, 0x00, 0x34, 0x12, 0x00, 0x00,
-    });
-    Message hide_message{};
-    ASSERT_EQ(decode_message(hide_pair_code, hide_message), Status::Ok);
-    EXPECT_EQ(hide_message.header.message_type, MessageType::HidePairCode);
-}
-
 TEST(MessageDecoder, UnknownMessageTypeReportsRawType)
 {
     const std::array<uint8_t, kHeaderBytes> bytes{

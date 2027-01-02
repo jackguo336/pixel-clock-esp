@@ -26,6 +26,7 @@ using companion_protocol::encode_message;
 using companion_protocol::kFlagsNone;
 using companion_protocol::kHeaderBytes;
 using companion_protocol::kMaxMessageBytes;
+using companion_protocol::kMessageTypeOffset;
 using companion_protocol::kProtocolVersion;
 using companion_protocol::kSetTimeBodyBytes;
 
@@ -203,6 +204,7 @@ TEST(SetTime, DocumentedExamplesMatchEncoder)
 
     Message decoded_manual_message{};
     ASSERT_EQ(decode_message(set_manually, decoded_manual_message), Status::Ok);
+    EXPECT_EQ(decoded_manual_message.header.message_type, MessageType::SetTime);
     const SetTime* decoded_manual = std::get_if<SetTime>(&decoded_manual_message.body);
     ASSERT_NE(decoded_manual, nullptr);
     expect_same_set_time(*decoded_manual, manual);
@@ -412,6 +414,36 @@ TEST(SetTime, EncodeRejectsOutOfRangeFields)
     SetTime unused_with_window = unused_dst_set_time(TimeSource::SetManually);
     unused_with_window.dst_start_month = 3;
     expect_encode_writes_nothing(unused_with_window);
+}
+
+TEST(SetTime, EncodeUsesBodyMessageType)
+{
+    const SetTime set_time = toronto_set_time(TimeSource::SetManually, kExampleHour, kExampleMinute, kExampleSecond);
+    const Message message{
+        .header = {
+            .message_type = MessageType::Rejected,
+            .request_id = kExampleRequestId,
+        },
+        .body = set_time,
+    };
+    std::array<uint8_t, kMaxMessageBytes> buffer{};
+    const std::size_t length = encode_message(message, buffer);
+    ASSERT_EQ(length, kHeaderBytes + kSetTimeBodyBytes);
+    EXPECT_EQ(buffer[kMessageTypeOffset], static_cast<uint8_t>(MessageType::SetTime));
+}
+
+TEST(SetTime, ShortBufferWritesNothing)
+{
+    const SetTime set_time = toronto_set_time(TimeSource::SetManually, kExampleHour, kExampleMinute, kExampleSecond);
+    std::array<uint8_t, kMaxMessageBytes> full{};
+    const std::size_t length = encode_message(make_message(kExampleRequestId, set_time), full);
+    ASSERT_EQ(length, kHeaderBytes + kSetTimeBodyBytes);
+
+    std::array<uint8_t, kMaxMessageBytes> storage{};
+    storage.fill(kUnwrittenByte);
+    EXPECT_EQ(encode_message(make_message(kExampleRequestId, set_time), std::span<uint8_t>(storage.data(), length - 1)),
+              0u);
+    expect_unwritten(storage);
 }
 
 TEST(SetTime, DecoderRejectsKeepHeaderAndClearBody)

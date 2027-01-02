@@ -1,5 +1,6 @@
 #include <array>
 #include <cstdint>
+#include <span>
 #include <variant>
 
 #include "companion_protocol/message_decoder.hpp"
@@ -9,6 +10,8 @@
 
 using companion_protocol_test::expect_body_rejected;
 using companion_protocol_test::expect_same_bytes;
+using companion_protocol_test::expect_unwritten;
+using companion_protocol_test::kUnwrittenByte;
 using companion_protocol_test::make_message;
 
 namespace {
@@ -19,6 +22,9 @@ using companion_protocol::MessageType;
 using companion_protocol::Status;
 using companion_protocol::decode_message;
 using companion_protocol::encode_message;
+using companion_protocol::kHeaderBytes;
+using companion_protocol::kMaxMessageBytes;
+using companion_protocol::kMessageTypeOffset;
 
 constexpr uint16_t kExampleRequestId = 0x1234;
 
@@ -36,7 +42,37 @@ TEST(HidePairCode, DocumentedExampleMatchesEncoder)
     Message message{};
     ASSERT_EQ(decode_message(example, message), Status::Ok);
     EXPECT_EQ(message.header.request_id, kExampleRequestId);
+    EXPECT_EQ(message.header.message_type, MessageType::HidePairCode);
     EXPECT_TRUE(std::holds_alternative<HidePairCode>(message.body));
+}
+
+TEST(HidePairCode, EncodeUsesBodyMessageType)
+{
+    const Message message{
+        .header = {
+            .message_type = MessageType::Rejected,
+            .request_id = kExampleRequestId,
+        },
+        .body = HidePairCode{},
+    };
+    std::array<uint8_t, kMaxMessageBytes> buffer{};
+    const std::size_t length = encode_message(message, buffer);
+    ASSERT_EQ(length, kHeaderBytes);
+    EXPECT_EQ(buffer[kMessageTypeOffset], static_cast<uint8_t>(MessageType::HidePairCode));
+}
+
+TEST(HidePairCode, ShortBufferWritesNothing)
+{
+    std::array<uint8_t, kMaxMessageBytes> full{};
+    const std::size_t length = encode_message(make_message(kExampleRequestId, HidePairCode{}), full);
+    ASSERT_EQ(length, kHeaderBytes);
+
+    std::array<uint8_t, kMaxMessageBytes> storage{};
+    storage.fill(kUnwrittenByte);
+    EXPECT_EQ(
+        encode_message(make_message(kExampleRequestId, HidePairCode{}), std::span<uint8_t>(storage.data(), length - 1)),
+        0u);
+    expect_unwritten(storage);
 }
 
 TEST(HidePairCode, RejectsNonEmptyBody)

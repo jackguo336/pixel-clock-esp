@@ -22,7 +22,9 @@ using companion_protocol::MessageType;
 using companion_protocol::Status;
 using companion_protocol::decode_message;
 using companion_protocol::encode_message;
+using companion_protocol::kHeaderBytes;
 using companion_protocol::kMaxMessageBytes;
+using companion_protocol::kMessageTypeOffset;
 using companion_protocol::kPairCodeDigitCount;
 
 constexpr uint16_t kExampleRequestId = 0x1234;
@@ -74,6 +76,7 @@ TEST(DisplayPairCode, DocumentedExampleMatchesEncoder)
 
     Message message{};
     ASSERT_EQ(decode_message(example, message), Status::Ok);
+    EXPECT_EQ(message.header.message_type, MessageType::DisplayPairCode);
     const DisplayPairCode* decoded = std::get_if<DisplayPairCode>(&message.body);
     ASSERT_NE(decoded, nullptr);
     expect_same_bytes(decoded->digits, pair_code.digits);
@@ -105,6 +108,36 @@ TEST(DisplayPairCode, InvalidDigits)
         0x01, 0x04, 0x00, 0x34, 0x12, 0x04, 0x00, 0x2F, 0x34, 0x32, 0x37,
     });
     expect_body_rejected(slash, Status::InvalidField, MessageType::DisplayPairCode, kExampleRequestId);
+}
+
+TEST(DisplayPairCode, EncodeUsesBodyMessageType)
+{
+    const DisplayPairCode pair_code = pair_code_from("0427");
+    const Message message{
+        .header = {
+            .message_type = MessageType::Rejected,
+            .request_id = kExampleRequestId,
+        },
+        .body = pair_code,
+    };
+    std::array<uint8_t, kMaxMessageBytes> buffer{};
+    const std::size_t length = encode_message(message, buffer);
+    ASSERT_EQ(length, kHeaderBytes + kPairCodeDigitCount);
+    EXPECT_EQ(buffer[kMessageTypeOffset], static_cast<uint8_t>(MessageType::DisplayPairCode));
+}
+
+TEST(DisplayPairCode, ShortBufferWritesNothing)
+{
+    const DisplayPairCode pair_code = pair_code_from("0427");
+    std::array<uint8_t, kMaxMessageBytes> full{};
+    const std::size_t length = encode_message(make_message(kExampleRequestId, pair_code), full);
+    ASSERT_EQ(length, kHeaderBytes + kPairCodeDigitCount);
+
+    std::array<uint8_t, kMaxMessageBytes> storage{};
+    storage.fill(kUnwrittenByte);
+    EXPECT_EQ(encode_message(make_message(kExampleRequestId, pair_code), std::span<uint8_t>(storage.data(), length - 1)),
+              0u);
+    expect_unwritten(storage);
 }
 
 TEST(DisplayPairCode, EncodeRejectsNonDigit)
